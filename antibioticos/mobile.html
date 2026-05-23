@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#09090b">
+  <meta name="description" content="Control de Antibióticos Móvil — Inventario con lotes y caducidades">
+  <title>Antibióticos Móvil</title>
+  <link rel="stylesheet" href="css/antibioticos-mobile.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💊</text></svg>">
+</head>
+<body>
+  <div class="app">
+    <!-- =============== SETUP VIEW =============== -->
+    <div class="view active" id="view-setup">
+      <div class="setup-view">
+        <div class="setup-icon">💊</div>
+        <h1 class="setup-title">Control de Antibióticos</h1>
+        <p class="setup-subtitle">Carga tu archivo de antibióticos con lotes y caducidades</p>
+        <label class="file-btn">
+          <span>📂</span> Cargar Antibióticos
+          <input type="file" id="mFileInput" accept=".xls,.xlsx,.json">
+        </label>
+        <div class="file-status" id="mFileStatus"></div>
+      </div>
+    </div>
+
+    <!-- =============== SCANNER VIEW =============== -->
+    <div class="view" id="view-scanner">
+      <div class="scanner-view">
+        <div id="cameraFeed">
+          <div class="scan-overlay">
+            <div class="scan-overlay-top"></div>
+            <div class="scan-overlay-middle">
+              <div class="scan-overlay-side"></div>
+              <div class="scan-frame">
+                <div class="corner-bl"></div>
+                <div class="corner-br"></div>
+                <div class="scan-line"></div>
+              </div>
+              <div class="scan-overlay-side"></div>
+            </div>
+            <div class="scan-overlay-bottom"></div>
+          </div>
+          <div class="scan-flash-overlay" id="scanFlash"></div>
+          <div class="scan-toast" id="scanToast">
+            <div class="scan-toast-count">+1</div>
+            <div class="scan-toast-name">Producto</div>
+          </div>
+          <div class="scan-hud">
+            <div class="scan-hud-left">
+              <div class="scan-hud-title">💊 Escaneando Antibióticos</div>
+              <div class="scan-hud-file" id="scanHudFile"></div>
+            </div>
+            <div class="scan-hud-right">
+              <button class="hud-btn" id="btnTorch" title="Linterna">🔦</button>
+              <button class="hud-btn" id="btnPause" title="Pausar/Reanudar">⏸️</button>
+              <button class="hud-btn" id="btnHudSave" title="Guardar sesión">💾</button>
+              <button class="hud-btn" id="btnHudReset" title="Reiniciar">🔄</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="scan-bottom-panel">
+        <div class="scan-counter-row">
+          <span class="scan-counter-num" id="scanCounterNum">0</span>
+          <span class="scan-counter-label">escaneados</span>
+          <span class="scan-last" id="scanLastName">Apunta la cámara a un código</span>
+        </div>
+        <div class="scan-search-bar">
+          <input type="text" class="scan-search-input" id="scanSearchInput" placeholder="🔍 Buscar antibiótico..." autocomplete="off" inputmode="search">
+          <button class="scan-search-btn" id="scanSearchBtn">Buscar</button>
+        </div>
+        <div class="scan-search-bar">
+          <input type="text" class="scan-search-input" id="manualBarcodeInput" placeholder="⌨️ Código de barras manual..." autocomplete="off" inputmode="numeric">
+          <button class="scan-search-btn" id="manualBarcodeBtn">Agregar</button>
+        </div>
+
+        <!-- Active product panel (hidden until scan) -->
+        <div class="scan-active-product hidden" id="scanActiveProduct">
+          <div class="scan-active-name" id="scanActiveName">—</div>
+
+          <!-- Lot selector pills -->
+          <div class="scan-lot-selector" id="scanLotSelector"></div>
+
+          <!-- Lot + Expiry inputs -->
+          <div class="scan-lot-expiry-stack" style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem;">
+            <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+              <label style="font-size: 0.9rem; color: #a1a1aa;">Lote *</label>
+              <input type="text" class="scan-lot-input" id="scanLotInput" placeholder="Ingresa lote..." autocomplete="off">
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+              <label style="font-size: 0.9rem; color: #a1a1aa;">Caducidad *</label>
+          <div class="date-scroll-group" style="display: flex; gap: 4px;">
+            <select id="scanExpDay" class="form-input expiry-scroll-select" style="padding: 0.5rem; text-align: center;">
+              <option value="" disabled selected>Día</option>
+            </select>
+            <select id="scanExpMonth" class="form-input expiry-scroll-select" style="padding: 0.5rem; text-align: center;">
+              <option value="" disabled selected>Mes</option>
+              <option value="01">01 - Ene</option>
+              <option value="02">02 - Feb</option>
+              <option value="03">03 - Mar</option>
+              <option value="04">04 - Abr</option>
+              <option value="05">05 - May</option>
+              <option value="06">06 - Jun</option>
+              <option value="07">07 - Jul</option>
+              <option value="08">08 - Ago</option>
+              <option value="09">09 - Sep</option>
+              <option value="10">10 - Oct</option>
+              <option value="11">11 - Nov</option>
+              <option value="12">12 - Dic</option>
+            </select>
+            <select id="scanExpYear" class="form-input expiry-scroll-select" style="padding: 0.5rem; text-align: center;">
+              <option value="" disabled selected>Año</option>
+            </select>
+          </div>
+          <input type="hidden" id="scanExpiryInput">
+          </div> <!-- Cierra wrapper caducidad -->
+          </div> <!-- Cierra stack container -->
+          <div class="scan-expiry-badge" id="scanExpiryBadge"></div>
+
+          <div class="scan-active-info">
+            <span class="scan-active-expected">Esp: <strong id="scanActiveExpected">0</strong></span>
+            <span class="scan-active-diff" id="scanActiveDiff">—</span>
+          </div>
+          <div class="scan-qty-controls">
+            <button class="scan-qty-btn" id="scanQtyMinus">−</button>
+            <div class="scan-qty-display" id="scanQtyDisplay">0</div>
+            <button class="scan-qty-btn" id="scanQtyPlus">+</button>
+            <button class="scan-qty-save" id="scanQtySave">✓ Guardar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =============== LIST VIEW =============== -->
+    <div class="view" id="view-list">
+      <div class="list-view">
+        <div class="list-header">
+          <h2>📋 Antibióticos</h2>
+          <div class="list-search-wrap">
+            <input type="text" class="list-search" id="listSearch" placeholder="Buscar por nombre, código o lote..." autocomplete="off">
+          </div>
+          <div class="list-toolbar">
+            <div class="list-filters">
+              <button class="filter-pill active" data-filter="all">Todos</button>
+              <button class="filter-pill" data-filter="exact">✓ Exactos</button>
+              <button class="filter-pill" data-filter="surplus">+ Sobrantes</button>
+              <button class="filter-pill" data-filter="shortage">- Faltantes</button>
+              <button class="filter-pill" data-filter="expired">🔴 Caducados</button>
+              <button class="filter-pill" data-filter="expiring-soon">🟡 Próximos</button>
+              <button class="filter-pill" data-filter="pending">⏳ Pendientes</button>
+            </div>
+            <select class="list-sort" id="listSort">
+              <option value="name">A-Z</option>
+              <option value="expiry-asc">Caducidad ↑</option>
+              <option value="expiry-desc">Caducidad ↓</option>
+              <option value="diff-asc">Diferencia ↑</option>
+              <option value="diff-desc">Diferencia ↓</option>
+            </select>
+          </div>
+        </div>
+        <div class="list-content" id="listContent">
+          <div class="list-empty">
+            <div class="list-empty-icon">💊</div>
+            <p>No hay antibióticos escaneados</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =============== SUMMARY VIEW =============== -->
+    <div class="view" id="view-summary">
+      <div class="summary-view">
+        <div class="summary-scroll">
+          <div class="summary-header">
+            <h2>📊 Resumen de Antibióticos</h2>
+            <p>Control de lotes y caducidades</p>
+          </div>
+          <div class="summary-progress">
+            <div class="progress-ring-wrap">
+              <div class="progress-ring-container">
+                <svg width="140" height="140" viewBox="0 0 140 140">
+                  <circle class="progress-ring-bg" cx="70" cy="70" r="58"/>
+                  <circle class="progress-ring-fg" id="progressRing" cx="70" cy="70" r="58"/>
+                </svg>
+                <div class="progress-ring-text">
+                  <span class="progress-pct" id="progressPct">0%</span>
+                  <span class="progress-label">progreso</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="summary-stats">
+            <div class="summary-stat s-total"><div class="summary-stat-val" id="sumTotal">0</div><div class="summary-stat-label">Total</div></div>
+            <div class="summary-stat s-scanned"><div class="summary-stat-val" id="sumScanned">0</div><div class="summary-stat-label">Escaneados</div></div>
+            <div class="summary-stat s-exact"><div class="summary-stat-val" id="sumExact">0</div><div class="summary-stat-label">Exactos</div></div>
+            <div class="summary-stat s-surplus"><div class="summary-stat-val" id="sumSurplus">0</div><div class="summary-stat-label">Sobrantes</div></div>
+            <div class="summary-stat s-shortage"><div class="summary-stat-val" id="sumShortage">0</div><div class="summary-stat-label">Faltantes</div></div>
+            <div class="summary-stat s-pending"><div class="summary-stat-val" id="sumPending">0</div><div class="summary-stat-label">Pendientes</div></div>
+            <div class="summary-stat s-expired"><div class="summary-stat-val" id="sumExpired">0</div><div class="summary-stat-label">🔴 Caducados</div></div>
+            <div class="summary-stat s-expiring"><div class="summary-stat-val" id="sumExpiring">0</div><div class="summary-stat-label">🟡 Próximos</div></div>
+          </div>
+          <div class="summary-actions">
+            <button class="action-btn primary" id="btnExportXlsx">📥 Exportar Excel</button>
+            <button class="action-btn primary" id="btnShare" style="background:var(--ok)">📤 Compartir Reporte</button>
+            <button class="action-btn secondary" id="btnMarkZero">⚠️ Marcar pendientes como 0</button>
+            <button class="action-btn danger" id="btnClearSession">🗑️ Limpiar Sesión</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =============== TAB BAR =============== -->
+    <nav class="tab-bar">
+      <button class="tab-btn" data-tab="scanner"><span class="tab-icon">📸</span> Scanner</button>
+      <button class="tab-btn" data-tab="list"><span class="tab-icon">📋</span> Lista<span class="tab-badge hidden" id="listBadge">0</span></button>
+      <button class="tab-btn" data-tab="summary"><span class="tab-icon">📊</span> Resumen</button>
+    </nav>
+  </div>
+
+  <!-- =============== MODALS =============== -->
+  <div class="modal-bg" id="clearModal">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <h3>🗑️ ¿Limpiar sesión?</h3>
+      <p style="color:var(--text2);margin-bottom:16px;">Se eliminarán todos los registros de antibióticos escaneados.</p>
+      <button class="action-btn danger" id="btnConfirmClear" style="width:100%">Sí, limpiar todo</button>
+      <button class="action-btn secondary" id="btnCancelClear" style="width:100%;margin-top:8px">Cancelar</button>
+    </div>
+  </div>
+  <div class="modal-bg" id="zeroModal">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <h3>⚠️ Marcar todos como 0</h3>
+      <p style="color:var(--text2);margin-bottom:16px;">Los antibióticos no escaneados se registrarán como FALTANTES TOTALES con cantidad 0.</p>
+      <button class="action-btn danger" id="btnConfirmZero" style="width:100%">Sí, marcar como 0</button>
+      <button class="action-btn secondary" id="btnCancelZero" style="width:100%;margin-top:8px">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Toast container -->
+  <div class="m-toast-container" id="mToastContainer"></div>
+
+  <!-- =============== SCRIPTS =============== -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="js/xlsx.full.min.js"></script>
+  <script src="js/antibioticos-data.js"></script>
+  <script src="js/antibioticos-mobile.js"></script>
+</body>
+</html>

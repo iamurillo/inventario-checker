@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Control de Antibióticos — Inventario con lotes y caducidades">
+  <title>Control de Antibióticos | Inventario con Lotes y Caducidades</title>
+  <link rel="stylesheet" href="css/antibioticos.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💊</text></svg>">
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- ═══ HEADER ═══ -->
+    <header class="app-header">
+      <div class="header-title">
+        <h1>💊 Control de Antibióticos</h1>
+      </div>
+      <div class="header-info">
+        <button class="help-btn" id="btnHelp" title="Atajos de teclado">?</button>
+        <div class="theme-toggle" id="themeToggle" title="Cambiar tema">
+          <div class="theme-toggle-switch"></div>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Fecha y Hora</span>
+          <span class="info-value" id="currentTime">--</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Tiempo de Sesión</span>
+          <span class="info-value" id="sessionTime">00:00:00</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ═══ CONTROL PANEL ═══ -->
+    <section class="control-panel">
+      <div class="file-loader">
+        <label>📁 Cargar Antibióticos:</label>
+        <div class="file-input-wrapper">
+          <input type="file" id="fileInput" accept=".xls,.xlsx,.json">
+          <div class="file-input-button">
+            <span>[+]</span>
+            <span>Seleccionar archivo con lotes y caducidades...</span>
+          </div>
+        </div>
+        <span class="file-name" id="fileName">Ningún archivo seleccionado</span>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card total">
+          <div class="stat-value" id="statTotal">0</div>
+          <div class="stat-label">Total Productos</div>
+        </div>
+        <div class="stat-card scanned">
+          <div class="stat-value" id="statScanned">0</div>
+          <div class="stat-label">Escaneados</div>
+        </div>
+        <div class="stat-card exact">
+          <div class="stat-value" id="statExact">0</div>
+          <div class="stat-label">Exactos</div>
+        </div>
+        <div class="stat-card surplus">
+          <div class="stat-value" id="statSurplus">0</div>
+          <div class="stat-label">Sobrantes</div>
+        </div>
+        <div class="stat-card shortage">
+          <div class="stat-value" id="statShortage">0</div>
+          <div class="stat-label">Faltantes</div>
+        </div>
+        <div class="stat-card expired">
+          <div class="stat-value" id="statExpired">0</div>
+          <div class="stat-label">🔴 Caducados</div>
+        </div>
+        <div class="stat-card expiring">
+          <div class="stat-value" id="statExpiring">0</div>
+          <div class="stat-label">🟡 Próx. Caducar</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ SCANNER SECTION ═══ -->
+    <section class="scanner-section">
+      <!-- Scanner Input Panel -->
+      <div class="scanner-input-panel">
+        <div class="panel-header">
+          <span class="status-indicator" id="statusIndicator"></span>
+          <h2>🔍 Escáner de Códigos</h2>
+        </div>
+        <div class="barcode-input-group">
+          <label for="barcodeInput">Código de Barras</label>
+          <input type="text" id="barcodeInput" class="barcode-input" placeholder="Escanea o escribe el código..." autocomplete="off">
+        </div>
+        <p class="scanner-hint">
+          💊 <strong>MODO ANTIBIÓTICOS:</strong> Cada escaneo requiere lote y caducidad<br>
+          Presiona <kbd>F2</kbd> para enfocar | <kbd>Enter</kbd> para confirmar
+        </p>
+      </div>
+
+      <!-- Result Panel -->
+      <div class="scanner-result-panel" id="resultPanel">
+        <div class="panel-header">
+          <h2>📋 Resultado del Escaneo</h2>
+        </div>
+
+        <!-- Placeholder -->
+        <div class="result-placeholder" id="resultPlaceholder">
+          <div class="result-placeholder-icon">💊</div>
+          <p>Esperando escaneo...</p>
+          <p class="text-muted">Escanea un antibiótico para registrar lote y caducidad</p>
+        </div>
+
+        <!-- Result content (hidden by default) -->
+        <div class="result-content" id="resultContent">
+          <!-- Product info -->
+          <div class="product-info">
+            <h3 class="product-name" id="productName">—</h3>
+            <div class="product-details">
+              <div class="product-detail">
+                <span class="product-detail-label">Código de Barras</span>
+                <span class="product-detail-value" id="productBarcode">—</span>
+              </div>
+              <div class="product-detail">
+                <span class="product-detail-label">Código Producto</span>
+                <span class="product-detail-value" id="productCode">—</span>
+              </div>
+              <div class="product-detail">
+                <span class="product-detail-label">Sucursal</span>
+                <span class="product-detail-value" id="productBranch">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lot selector (pills for expected lots) -->
+          <div class="lot-section" id="lotSectionWrapper">
+            <label>Lotes Esperados:</label>
+            <div class="lot-selector" id="lotSelector">
+              <!-- Dynamically populated with lot pills -->
+            </div>
+            <p class="no-lots-message hidden" id="noLotsMessage">Sin lotes precargados — ingresa manualmente</p>
+          </div>
+
+          <!-- Lot and Expiry inputs -->
+          <div class="lot-expiry-stack" style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1rem;">
+            <div class="input-group">
+              <label for="lotInput">Número de Lote <span class="required-star">*</span></label>
+              <input type="text" id="lotInput" class="lot-input" placeholder="Ej: LOT2025-A01" autocomplete="off">
+              <span class="validation-error" id="lotError">El lote es obligatorio</span>
+            </div>
+            <div class="input-group">
+              <label>Fecha de Caducidad <span class="required-star">*</span></label>
+              <div class="date-scroll-group">
+                <select id="expDay" class="expiry-scroll-select">
+                  <option value="" disabled selected>Día</option>
+                  <!-- Populated via JS -->
+                </select>
+                <select id="expMonth" class="expiry-scroll-select">
+                  <option value="" disabled selected>Mes</option>
+                  <option value="01">01 - Ene</option>
+                  <option value="02">02 - Feb</option>
+                  <option value="03">03 - Mar</option>
+                  <option value="04">04 - Abr</option>
+                  <option value="05">05 - May</option>
+                  <option value="06">06 - Jun</option>
+                  <option value="07">07 - Jul</option>
+                  <option value="08">08 - Ago</option>
+                  <option value="09">09 - Sep</option>
+                  <option value="10">10 - Oct</option>
+                  <option value="11">11 - Nov</option>
+                  <option value="12">12 - Dic</option>
+                </select>
+                <select id="expYear" class="expiry-scroll-select">
+                  <option value="" disabled selected>Año</option>
+                  <!-- Populated via JS -->
+                </select>
+              </div>
+              <input type="hidden" id="expiryInput">
+              <div class="expiry-badge" id="expiryBadge"></div>
+              <span class="validation-error" id="expiryError">La fecha de caducidad es obligatoria</span>
+            </div>
+          </div>
+
+          <!-- Quantity section -->
+          <div class="quantity-section">
+            <div class="quantity-group">
+              <label>Existencia Esperada (Lote)</label>
+              <div class="expected-value" id="expectedQty">0</div>
+            </div>
+            <div class="quantity-group">
+              <label for="countedQty">Cantidad Contada</label>
+              <div class="quantity-controls">
+                <button type="button" class="qty-btn qty-minus" id="btnMinus" disabled>−</button>
+                <input type="number" id="countedQty" class="quantity-input" min="0" placeholder="0">
+                <button type="button" class="qty-btn qty-plus" id="btnPlus" disabled>+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Difference -->
+          <div class="difference-display" id="differenceDisplay">
+            <div class="difference-label">Diferencia</div>
+            <div class="difference-value" id="differenceValue">—</div>
+            <div class="difference-status" id="differenceStatus">Ingresa cantidad</div>
+          </div>
+
+          <!-- Notes -->
+          <div class="notes-section">
+            <label for="notesInput">Notas (opcional)</label>
+            <textarea class="notes-input" id="notesInput" placeholder="Ej: Caja dañada, producto próximo a caducar..."></textarea>
+          </div>
+
+          <!-- Actions -->
+          <div class="action-buttons">
+            <button class="btn btn-primary" id="btnConfirm" disabled>✓ Confirmar Registro</button>
+            <button class="btn btn-secondary" id="btnCancel" disabled>✕ Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ RECORDS TABLE ═══ -->
+    <section class="records-section">
+      <div class="records-header">
+        <h2>📊 Registro de Antibióticos</h2>
+        <div class="records-actions">
+          <button class="btn btn-primary" id="btnExport" title="Exportar reporte a Excel">📥 Exportar Excel</button>
+          <button class="btn btn-warning" id="btnPending">🔍 Buscar Producto</button>
+          <button class="btn btn-success" id="btnSaveSession" title="Guardar sesión actual">💾 Guardar</button>
+          <button class="btn btn-danger" id="btnClear" title="Limpiar todos los registros">🗑 Limpiar</button>
+        </div>
+      </div>
+
+      <div class="search-filter-bar">
+        <div class="search-input-group">
+          <span class="search-icon">🔍</span>
+          <input type="text" class="search-input" id="searchInput" placeholder="Buscar por nombre, código o lote..." autocomplete="off">
+        </div>
+        <div class="filter-group" id="filterGroup">
+          <button class="filter-btn active" data-filter="all">Todos</button>
+          <button class="filter-btn" data-filter="exact">✓ Exactos</button>
+          <button class="filter-btn" data-filter="surplus">+ Sobrantes</button>
+          <button class="filter-btn" data-filter="shortage">− Faltantes</button>
+          <button class="filter-btn" data-filter="expired">🔴 Caducados</button>
+          <button class="filter-btn" data-filter="expiring-soon">🟡 Próximos</button>
+        </div>
+        <div class="sort-group">
+          <span class="sort-label">Ordenar:</span>
+          <select class="sort-select" id="sortSelect">
+            <option value="time-desc">Más reciente</option>
+            <option value="time-asc">Más antiguo</option>
+            <option value="name-asc">Nombre A-Z</option>
+            <option value="expiry-asc">Caducidad ↑</option>
+            <option value="expiry-desc">Caducidad ↓</option>
+            <option value="diff-desc">Mayor diferencia</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table class="records-table" id="recordsTable">
+          <thead>
+            <tr>
+              <th>Hora</th>
+              <th>Código</th>
+              <th>Producto</th>
+              <th>Lote</th>
+              <th>Caducidad</th>
+              <th>Est. Cad.</th>
+              <th>Esperado</th>
+              <th>Contado</th>
+              <th>Diferencia</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody">
+            <tr class="empty-table">
+              <td colspan="10">No hay antibióticos escaneados. Escanea un código de barras para comenzar.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ═══ FOOTER ═══ -->
+    <footer class="app-footer">
+      <div class="footer-info">
+        <span><span class="accent">Control de Antibióticos</span> v1.0.0</span>
+        <span>Progreso: <span class="accent" id="progress">0%</span></span>
+        <span>💊 Módulo de Lotes y Caducidades</span>
+      </div>
+    </footer>
+
+  </div><!-- .app-container -->
+
+  <!-- ═══ NOTIFICATIONS ═══ -->
+  <div class="notification-container" id="notificationContainer"></div>
+
+  <!-- ═══ CONFIRM MODAL ═══ -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <h3 id="modalTitle">Confirmar</h3>
+      <p id="modalMessage">¿Estás seguro?</p>
+      <div class="modal-buttons">
+        <button class="btn btn-primary" id="btnConfirmModal">Confirmar</button>
+        <button class="btn btn-secondary" id="btnCancelModal">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ PENDING MODAL ═══ -->
+  <div class="modal-overlay" id="pendingModalOverlay">
+    <div class="modal pending-modal">
+      <div class="pending-header">
+        <h3>Buscador de Productos</h3>
+        <button class="close-btn" id="btnClosePending" title="Cerrar">✕</button>
+      </div>
+      <p class="pending-count">Sin escanear: <span id="pendingCount">0</span> productos</p>
+      <div class="pending-search">
+        <input type="text" id="pendingSearchInput" class="pending-search-input" placeholder="🔍 Buscar por nombre o código..." autocomplete="off">
+      </div>
+      <div class="pending-list" id="pendingList">
+        <!-- Dynamically populated -->
+      </div>
+      <div class="pending-actions">
+        <button class="btn btn-danger" id="btnMarkAllZero">⚠ Marcar TODOS como 0</button>
+        <button class="btn btn-secondary" id="btnClosePendingBottom">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ KEYBOARD SHORTCUTS HELP ═══ -->
+  <div class="keyboard-help hidden" id="keyboardHelp">
+    <div class="keyboard-help-item"><kbd>F2</kbd> Enfocar escáner</div>
+    <div class="keyboard-help-item"><kbd>+</kbd> / <kbd>−</kbd> Ajustar cantidad</div>
+    <div class="keyboard-help-item"><kbd>Enter</kbd> Confirmar registro</div>
+    <div class="keyboard-help-item"><kbd>Esc</kbd> Cancelar escaneo</div>
+    <div class="keyboard-help-item"><kbd>Ctrl+E</kbd> Exportar Excel</div>
+  </div>
+
+  <!-- Count display overlay -->
+  <div class="count-display" id="countDisplay">0</div>
+
+  <!-- ═══ SCRIPTS ═══ -->
+  <script src="js/xlsx.full.min.js"></script>
+  <script src="js/antibioticos-data.js"></script>
+  <script src="js/antibioticos-scanner.js"></script>
+  <script src="js/antibioticos-app.js"></script>
+</body>
+</html>

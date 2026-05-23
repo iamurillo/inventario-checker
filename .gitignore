@@ -1,0 +1,16 @@
+# Ignorar archivos temporales, logs y configuraciones de editores
+.vscode/
+.idea/
+*.log
+
+# Ignorar archivos del sistema operativo
+.DS_Store
+Thumbs.db
+
+# Ignorar archivos de datos reales de inventario (por seguridad)
+*.xlsx
+*.xls
+*.csv
+
+# Ignorar archivos de entorno o secretos
+.env
