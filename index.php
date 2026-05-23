@@ -40,7 +40,7 @@
                     </div>
                 </button>
                 
-                <button class="version-btn mobile-btn" onclick="window.location.href='mobile/mobile.html'">
+                <button class="version-btn mobile-btn" onclick="window.location.href = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:' || !window.location.hostname) ? 'mobile.html' : 'mobile/mobile.html'">
                     <span class="version-icon">📱</span>
                     <div class="version-text">
                         <strong>Inventario (Móvil)</strong>
@@ -159,7 +159,7 @@
                 </div>
 
                 <p class="scanner-hint">
-                    � <strong>MODO CONTEO:</strong> Cada escaneo suma +1 automáticamente<br>
+                    🔄 <strong>MODO CONTEO:</strong> Cada escaneo suma +1 automáticamente<br>
                     💡 Escanea cada caja del producto | También puedes escribir manualmente<br>
                     Presiona <kbd>F2</kbd> para enfocar | <kbd>Enter</kbd> para guardar
                 </p>

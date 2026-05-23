@@ -588,6 +588,14 @@ class InventoryData {
     hasData() {
         return this.products.size > 0;
     }
+
+    /**
+     * Obtiene la cantidad total de productos cargados
+     * @returns {number} Cantidad de productos
+     */
+    getTotalProducts() {
+        return this.products.size;
+    }
 }
 
 // Exportar para uso en otros módulos (si se usa ES6 modules)

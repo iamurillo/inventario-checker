@@ -267,9 +267,7 @@ class BarcodeScanner {
      */
     focus() {
         if (this.isEnabled) {
-            // COMENTADO: Eliminado control de foco total
-            // this.input.focus();
-            console.log('[INFO] Focus solicitado pero ignorado por configuración "Nuclear"');
+            this.input.focus();
         }
     }
 

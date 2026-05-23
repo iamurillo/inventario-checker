@@ -16,6 +16,7 @@ $files = @(
     @{ Local = "css\mobile.css";       Remote = "$remoteBase/css/mobile.css" },
     @{ Local = "js\mobile-app.js";     Remote = "$remoteBase/js/mobile-app.js" },
     @{ Local = "js\inventory-data.js"; Remote = "$remoteBase/js/inventory-data.js" },
+    @{ Local = "js\html5-qrcode.min.js"; Remote = "$remoteBase/js/html5-qrcode.min.js" },
     @{ Local = "js\xlsx.full.min.js";  Remote = "$remoteBase/js/xlsx.full.min.js" }
 )
 
